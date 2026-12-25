@@ -5,7 +5,8 @@ import { moonIllumination, toVector, type SkyPosition } from '../sky/sun';
 import type { WeatherParams } from '../sky/weather';
 import { DEG, smoothstep } from '../world/math';
 import { SHARED_DECL, SKY_FN, WORLD_FN } from './glsl';
-import { Mask, shared } from './uniforms';
+import { MASK } from '../scoring/masks';
+import { shared } from './uniforms';
 
 const DOME_FRAG = /* glsl */ `
 precision highp float;
@@ -46,7 +47,7 @@ float cloudDensity(vec2 p) {
 }
 void main() {
   vec3 dir = normalize(vDir);
-  if (uMask > 0.5) { gl_FragColor = maskOutput(${Mask.sky}.0, 0.0, 16000.0); return; }
+  if (uMask > 0.5) { gl_FragColor = maskOutput(${MASK.sky}.0, 0.0, 16000.0); return; }
   vec3 col = skyRadiance(dir);
   float up = smoothstep(-0.02, 0.12, dir.y);
   float clearSky = 1.0 - uOvercast.a;
@@ -105,7 +106,7 @@ void main() {
       float c = dot(dir, uCloudKeyDir);
       float silver = hgPhase(c, 0.6) * 5.0 * (1.0 - d * 0.6);
       vec3 lit = uCloudKey * (0.75 * shade + silver * exp(-d * 1.6)) * 0.3183;
-      vec3 base = uAmbient * 0.3183 * mix(1.35, 0.55, d * smoothstep(0.4, 1.0, uCloud));
+      vec3 base = uAmbient * 0.3183 * mix(1.35, 0.55, d * smoothstep(0.4, 1.0, uCloud)) * mix(1.0, 0.4, clamp(uStars / max(uPre, 1e-6), 0.0, 1.0));
       vec3 cloud = (lit + base) * 0.85 + vec3(0.75, 0.8, 1.0) * uFlash * (0.4 + d);
       float a = d * smoothstep(0.012, 0.16, dir.y);
       col = mix(col, cloud, clamp(a * 1.05, 0.0, 1.0));

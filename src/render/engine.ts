@@ -3,6 +3,7 @@ import type { World } from '../world/world';
 import type { WorldPool } from '../workers/pool';
 import type { Develop } from '../camera/rig';
 import type { Season } from '../sky/season';
+import { AnimalRenderer } from './animals';
 import { FoliageRenderer } from './foliage';
 import { LightningBolt, Precipitation } from './particles';
 import { Pipeline, type FocusSettings } from './pipeline';
@@ -77,6 +78,7 @@ export class Engine {
   private readonly waterScene = new THREE.Scene();
   private readonly overlay = new THREE.Scene();
   readonly bolt = new LightningBolt();
+  readonly animals = new AnimalRenderer();
   private readonly rain: Precipitation;
   terrain: TerrainRenderer | null = null;
   foliage: FoliageRenderer | null = null;
@@ -106,7 +108,7 @@ export class Engine {
     this.pipeline = new Pipeline(this.renderer);
     this.rain = new Precipitation(this.pipeline.inputs);
     shared.uNoiseTex.value = makeNoiseTexture();
-    this.land.add(this.sky.dome, this.sky.key, this.sky.key.target, this.sky.fill);
+    this.land.add(this.animals.group, this.sky.dome, this.sky.key, this.sky.key.target, this.sky.fill);
     this.overlay.add(this.bolt.mesh, this.rain.mesh);
     const s = this.sky.key.shadow;
     s.camera.near = 1;

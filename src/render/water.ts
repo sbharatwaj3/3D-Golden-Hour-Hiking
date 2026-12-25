@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GRID_CELL, GRID_N, HALF, RIVER_STRIDE, type WorldData } from '../world/types';
 import { SHARED_DECL, SKY_FN, WORLD_FN } from './glsl';
-import { Mask, shared } from './uniforms';
+import { MASK } from '../scoring/masks';
+import { shared } from './uniforms';
 
 export interface ScreenInputs {
   tScene: THREE.IUniform<THREE.Texture | null>;
@@ -41,7 +42,7 @@ void main() {
   vec3 toEye = cameraPosition - vWPos;
   float dist = length(toEye);
   vec3 V = toEye / dist;
-  if (uMask > 0.5) { gl_FragColor = maskOutput(${Mask.water}.0, 0.0, dist); return; }
+  if (uMask > 0.5) { gl_FragColor = maskOutput(${MASK.water}.0, 0.0, dist); return; }
   vec2 uv = gl_FragCoord.xy / uResolution;
   float myZ = 1.0 / gl_FragCoord.w;
   float speed = length(vFlow.xy);
@@ -141,7 +142,7 @@ void main() {
   float ragged = smoothstep(0.0, 0.16, min(u, 1.0 - u) - c * 0.13);
   float alpha = clamp(ragged * (0.18 + 1.05 * d) * smoothstep(0.0, 0.05, v), 0.0, 1.0);
   if (alpha < 0.02) discard;
-  if (uMask > 0.5) { if (alpha < 0.3) discard; gl_FragColor = maskOutput(${Mask.waterfall}.0, 0.0, distance(cameraPosition, vWPos)); return; }
+  if (uMask > 0.5) { if (alpha < 0.3) discard; gl_FragColor = maskOutput(${MASK.waterfall}.0, 0.0, distance(cameraPosition, vWPos)); return; }
   float vis = keyVisibility(vWPos);
   vec3 toEye = normalize(cameraPosition - vWPos);
   float back = pow(max(dot(-toEye, uKeyDir), 0.0), 4.0);
@@ -200,7 +201,7 @@ export class WaterRenderer {
       const g = new THREE.PlaneGeometry(1, 1, 10, 16);
       const p = g.getAttribute('position');
       const flow = new Float32Array(p.count * 4);
-      const w = f.width * 1.05;
+      const w = f.width * 1.3;
       const wx = -f.dz;
       const wz = f.dx;
       for (let i = 0; i < p.count; i++) {

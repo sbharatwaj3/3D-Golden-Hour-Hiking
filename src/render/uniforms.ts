@@ -30,16 +30,3 @@ export const shared = {
   uCampLight: { value: new THREE.Vector4(0, -999, 0, 0) },
 };
 export type SharedUniforms = typeof shared;
-
-/** What a pixel shows, as written to the scoring buffer. Animals use ANIMAL_BASE + species index. */
-export const Mask = {
-  none: 0,
-  sky: 1,
-  ground: 2,
-  water: 3,
-  foliage: 4,
-  rock: 5,
-  waterfall: 6,
-  prop: 7,
-  ANIMAL_BASE: 20,
-} as const;

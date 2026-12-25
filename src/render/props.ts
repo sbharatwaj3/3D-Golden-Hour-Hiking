@@ -123,12 +123,12 @@ function poiKit(p: Poi, rng: Rng): Kit {
       const a = (i / 7) * 6.283;
       k.pole([0.2, 0.13, 0.085], 0.42, 2.6, -5 + Math.cos(a) * 1.4, 0.4, -5 + Math.sin(a) * 1.4, Math.sin(a) * 0.95, -Math.cos(a) * 0.95, 0.1);
     }
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 64; i++) {
       const a = i * 2.4;
-      const f = i / 25;
+      const f = i / 63;
       const r = 4.6 * (1 - f * 0.82);
       const y = 6.5 + f * 12;
-      k.add(new THREE.ConeGeometry(1.9 * (1 - f * 0.55), 1.5, 9, 1), [0.05, 0.1, 0.045], -5 + Math.cos(a) * r * 0.62, y, -5 + Math.sin(a) * r * 0.62, Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35);
+      k.add(new THREE.ConeGeometry(1.75 * (1 - f * 0.55), 0.95, 7, 1), i % 3 ? [0.035, 0.066, 0.032] : [0.05, 0.085, 0.036], -5 + Math.cos(a) * r * (0.45 + 0.4 * ((i * 0.37) % 1)), y, -5 + Math.sin(a) * r * (0.45 + 0.4 * ((i * 0.37) % 1)), Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35);
       k.pole([0.2, 0.13, 0.085], 0.11, r * 0.8, -5 + Math.cos(a) * r * 0.32, y - 0.4, -5 + Math.sin(a) * r * 0.32, Math.sin(a) * 1.35, -Math.cos(a) * 1.35, 0.05);
     }
   } else {
