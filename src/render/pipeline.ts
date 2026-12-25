@@ -1,29 +1,8 @@
 import * as THREE from 'three';
+import type { Develop } from '../camera/rig';
 import { FULLSCREEN_VERT, SHARED_DECL, SKY_FN, WORLD_FN } from './glsl';
 import { shared } from './uniforms';
 import type { ScreenInputs } from './water';
-
-/** Everything the "developing" step needs. All plain numbers so the camera module stays free of three.js. */
-export interface DevelopSettings {
-  /** Multiplies scene luminance (cd/m2) so that 1 is sensor or film saturation. */
-  exposure: number;
-  whiteBalance: readonly [number, number, number];
-  gain: number;
-  /** Stops of highlight room above saturation. */
-  latitude: number;
-  contrast: number;
-  saturation: number;
-  mono: number;
-  shadowTint: readonly [number, number, number];
-  highlightTint: readonly [number, number, number];
-  /** Channel mixing: how much neighbouring colours bleed into each other. */
-  crosstalk: number;
-  grain: number;
-  grainSize: number;
-  noise: number;
-  halation: number;
-  vignette: number;
-}
 
 export interface FocusSettings {
   /** 0 turns blur off. Otherwise aperture diameter in mm. */
@@ -230,6 +209,15 @@ void main() {
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
+const FOCUS = /* glsl */ `
+precision highp float; varying vec2 vUv; uniform sampler2D tDepth; ${DEPTH_FN} uniform vec2 uAt, uSpread;
+void main() {
+  // The nearest thing among a few samples, so autofocus prefers a branch or an animal over the hill behind.
+  float z = 1e6;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) z = min(z, linearZ(texture2D(tDepth, uAt + vec2(x, y) * uSpread).x));
+  gl_FragColor = vec4(z, 0.0, 0.0, 1.0);
+}`;
+
 const ADD = /* glsl */ `precision highp float; varying vec2 vUv; uniform sampler2D tScene; uniform float uWeight; void main() { gl_FragColor = vec4(min(texture2D(tScene, vUv).rgb, vec3(20000.0)) * uWeight, 1.0); }`;
 
 const SHADOW = /* glsl */ `
@@ -397,7 +385,7 @@ export class Pipeline {
   }
 
   /** Turns light into a picture: bloom, lens, exposure, film response, grain. */
-  finish(d: DevelopSettings, target: THREE.WebGLRenderTarget | null, opts: { zebra?: boolean; fxaa?: boolean; accumulated?: boolean } = {}): void {
+  finish(d: Develop, target: THREE.WebGLRenderTarget | null, opts: { zebra?: boolean; fxaa?: boolean; accumulated?: boolean } = {}): void {
     const src = opts.accumulated && this.sum ? this.sum : this.result;
     let from: THREE.WebGLRenderTarget = src;
     for (const b of this.bloom) {
@@ -443,6 +431,12 @@ export class Pipeline {
       }),
       target,
     );
+    this.renderer.setRenderTarget(null);
+  }
+
+  /** Writes the distance at a point of the frame (0 to 1 from the bottom left) into a 1 x 1 target. */
+  measureFocus(x: number, y: number, target: THREE.WebGLRenderTarget): void {
+    this.pass(this.mat('focus', FOCUS, { tDepth: this.main.depthTexture, uAt: new THREE.Vector2(x, y), uSpread: new THREE.Vector2(0.005 * (this.height / this.width), 0.005), uNear: this.inputs.uNear.value, uFar: this.inputs.uFar.value }), target);
     this.renderer.setRenderTarget(null);
   }
 

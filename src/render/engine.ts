@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { World } from '../world/world';
 import type { WorldPool } from '../workers/pool';
+import type { Develop } from '../camera/rig';
 import type { Season } from '../sky/season';
 import { FoliageRenderer } from './foliage';
 import { LightningBolt, Precipitation } from './particles';
-import { Pipeline, type DevelopSettings, type FocusSettings } from './pipeline';
+import { Pipeline, type FocusSettings } from './pipeline';
 import { PropRenderer } from './props';
 import { SkyRenderer, type SkyInput } from './skyDome';
 import { TerrainRenderer } from './terrain';
@@ -39,6 +40,33 @@ export interface FrameState extends SkyInput {
   freshSnow: number;
 }
 
+export interface CaptureOptions {
+  width: number;
+  height: number;
+  frames: number;
+  develop: Develop;
+  focus: FocusSettings;
+  /** Moves the world to the given sub-frame. */
+  step(i: number): void;
+  /** Lets the page breathe between sub-frames. */
+  pause(): Promise<void>;
+  progress?(f: number): void;
+}
+/** RGBA picture, top row first. */
+export interface Picture {
+  width: number;
+  height: number;
+  data: Uint8Array<ArrayBuffer>;
+}
+
+/** WebGL reads from the bottom row up; pictures are stored from the top down. */
+export function flipRows(src: Uint8Array, width: number, height: number): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(src.length);
+  const row = width * 4;
+  for (let y = 0; y < height; y++) out.set(src.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+  return out;
+}
+
 /** Owns the three.js scenes for one world and draws them through the pipeline. */
 export class Engine {
   readonly renderer: THREE.WebGLRenderer;
@@ -57,6 +85,7 @@ export class Engine {
   private quality: QualityLevel = QUALITY.medium;
   private readonly meter = new THREE.WebGLRenderTarget(24, 16, { type: THREE.FloatType, depthBuffer: false });
   private readonly small = new THREE.WebGLRenderTarget(96, 64, { depthBuffer: false });
+  private readonly spot = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType, depthBuffer: false });
   private shadowAzimuth = new THREE.Vector3();
   private readonly frustum = new THREE.Frustum();
   /** Distance the detailed shadow map is centred at; long lenses push it out. */
@@ -195,7 +224,7 @@ export class Engine {
     this.pipeline.renderScene(this.land, this.waterScene, this.overlay, this.camera, focus);
   }
 
-  present(d: DevelopSettings, zebra = false): void {
+  present(d: Develop, zebra = false): void {
     this.pipeline.finish(d, null, { zebra });
   }
 
@@ -220,6 +249,54 @@ export class Engine {
     return Number.isFinite(v) ? v : null;
   }
 
+  /** Distance in metres at a point of the frame, 0 to 1 from the top left. */
+  async readFocus(x: number, y: number): Promise<number> {
+    this.pipeline.measureFocus(x, 1 - y, this.spot);
+    const buf = new Float32Array(4);
+    await this.renderer.readRenderTargetPixelsAsync(this.spot, 0, 0, 1, 1, buf);
+    return Math.min(buf[0]!, 5000);
+  }
+
+  /**
+   * Exposes and develops one photo at full size. The shutter really stays open: many moments are drawn
+   * and averaged, so water turns to silk, stars trail and passing animals smear by themselves.
+   */
+  async capture(o: CaptureOptions): Promise<Picture> {
+    const p = this.pipeline;
+    const { width: w0, height: h0 } = p.size;
+    const s0 = p.samples;
+    p.setSize(o.width, o.height, 0);
+    const base = this.camera.projectionMatrix.clone();
+    try {
+      for (let i = 0; i < o.frames; i++) {
+        o.step(i);
+        // Nudge each exposure by part of a pixel, which also smooths edges.
+        const jx = ((i * 0.7548776662) % 1) - 0.5;
+        const jy = ((i * 0.5698402909) % 1) - 0.5;
+        this.camera.projectionMatrix.copy(base);
+        this.camera.projectionMatrix.elements[8]! += (2 * jx) / o.width;
+        this.camera.projectionMatrix.elements[9]! += (2 * jy) / o.height;
+        this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+        this.aim();
+        this.draw(o.focus);
+        p.accumulate(1 / o.frames, i === 0);
+        o.progress?.((i + 1) / o.frames);
+        await o.pause();
+      }
+      const t = new THREE.WebGLRenderTarget(o.width, o.height, { depthBuffer: false });
+      p.finish(o.develop, t, { accumulated: true, fxaa: o.frames < 4 });
+      const raw = new Uint8Array(o.width * o.height * 4);
+      this.renderer.readRenderTargetPixels(t, 0, 0, o.width, o.height, raw);
+      t.dispose();
+      this.renderer.setRenderTarget(null);
+      return { width: o.width, height: o.height, data: flipRows(raw, o.width, o.height) };
+    } finally {
+      this.camera.projectionMatrix.copy(base);
+      this.camera.projectionMatrixInverse.copy(base).invert();
+      p.setSize(w0, h0, s0);
+    }
+  }
+
   /** Small copy of the finished picture for the live histogram. */
   async readPicture(): Promise<Uint8Array> {
     this.pipeline.shrinkPicture(this.small);
@@ -229,7 +306,7 @@ export class Engine {
   }
 
   /** Draws the scoring buffer: what every pixel shows and how far away it is. */
-  renderMask(width: number, height: number): Uint8Array {
+  renderMask(width: number, height: number): Uint8Array<ArrayBuffer> {
     const t = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true });
     const r = this.renderer;
     shared.uMask.value = 1;
@@ -248,6 +325,6 @@ export class Engine {
     r.readRenderTargetPixels(t, 0, 0, width, height, buf);
     r.setRenderTarget(null);
     t.dispose();
-    return buf;
+    return flipRows(buf, width, height);
   }
 }
