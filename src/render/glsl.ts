@@ -1,7 +1,7 @@
 /** Shader code shared by materials. Works with both three's built-in materials and raw ShaderMaterials. */
 
 export const SHARED_DECL = /* glsl */ `
-uniform float uTime, uWind, uPre, uCloud, uSnowLine, uFreshSnow, uAutumn, uBare, uBloom, uWetness, uMask;
+uniform float uTime, uWind, uPre, uCloud, uSnowLine, uFreshSnow, uAutumn, uBare, uBloom, uWetness, uMask, uFogDensity;
 uniform vec2 uCloudShift;
 uniform vec3 uSunDir, uKeyDir, uKeyColor, uAmbient;
 uniform vec4 uOvercast, uCampLight;

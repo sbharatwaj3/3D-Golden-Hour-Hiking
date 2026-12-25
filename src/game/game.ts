@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Ambience } from '../audio/ambience';
 import { autoWhiteBalance, stockById } from '../camera/film';
-import { evFromLuminance, histogram, METERED_LEVEL, type Histogram } from '../camera/exposure';
+import { evFromLuminance, histogram, whiteBalanceGains, METERED_LEVEL, type Histogram } from '../camera/exposure';
 import { LENSES, verticalFov } from '../camera/lenses';
 import { CameraRig, type Develop } from '../camera/rig';
 import { DIGITAL } from '../camera/film';
@@ -192,7 +192,10 @@ export class Game {
       this.events.loading('Drawing the land', 0.85 + 0.15 * (1 - (until - performance.now()) / 25_000));
       await new Promise((r) => setTimeout(r, 40));
     }
-    this.eyeLuminance = this.meterLuminance = this.engine.sky.luminance;
+    // Draw once unseen, so eyes and light meter are right from the first visible frame.
+    this.engine.draw({ aperture: 0, focalMm: 35, distance: 10, taps: 0 });
+    this.engine.present(this.eye());
+    this.eyeLuminance = this.meterLuminance = (await this.engine.readMeter()) ?? this.engine.sky.luminance;
     this.settling = false;
   }
   /** True behind a loading screen, when nothing needs drawing. */
@@ -300,7 +303,7 @@ export class Game {
   private eye(): Develop {
     const l = Math.max(this.eyeLuminance, 0.00025);
     const night = l < 3 ? (l / 3) ** 0.09 : 1;
-    return { ...DIGITAL, exposure: (METERED_LEVEL * 0.94 * night * (1 - 0.26 * smoothstep(0.7, 1, this.now.weather.cloud))) / l, whiteBalance: [1, 1, 1], noise: 0, vignette: 0.12, latitude: 1.1, saturation: DIGITAL.saturation * (l < 1 ? lerp(0.72, 1, clamp01(Math.log10(l * 1000) / 3)) : 1) };
+    return { ...DIGITAL, exposure: (METERED_LEVEL * 0.94 * night * (1 - 0.26 * smoothstep(0.7, 1, this.now.weather.cloud))) / l, whiteBalance: whiteBalanceGains(lerp(5500, this.rig.autoKelvin, 0.6)), noise: 0, vignette: 0.12, latitude: 1.1, saturation: DIGITAL.saturation * (l < 1 ? lerp(0.72, 1, clamp01(Math.log10(l * 1000) / 3)) : 1) };
   }
 
   private focusSettings(taps: number): FocusSettings {
@@ -312,8 +315,8 @@ export class Game {
   /** Light meter, histogram and autofocus read small copies of the last frame, a few times a second. */
   private async readBack(dt: number): Promise<void> {
     this.eyeLuminance *= (this.meterLuminance / this.eyeLuminance) ** lowPass(dt, this.meterLuminance > this.eyeLuminance ? 0.35 : 0.8);
+    this.rig.autoKelvin = autoWhiteBalance(this.now.sun.elevation, this.now.weather.cloud);
     if (this.cameraUp || this.drone) {
-      this.rig.autoKelvin = autoWhiteBalance(this.now.sun.elevation, this.now.weather.cloud);
       this.rig.meter(evFromLuminance(this.meterLuminance));
     }
     if (this.reading || this.tick++ % 5) return;

@@ -89,7 +89,8 @@ export class Hud {
     const k = this.keys();
     const p = this.prompt;
     clear(p);
-    if (g.nearCamp) p.append(h('kbd', null, keyName(k.interact)), ` Rest at ${g.nearCamp.name}`);
+    if (!g.input.locked && !g.input.padSeen) p.append('Click to look around');
+    else if (g.nearCamp) p.append(h('kbd', null, keyName(k.interact)), ` Rest at ${g.nearCamp.name}`);
     else if (g.nearPoi) p.append(g.nearPoi.name);
     p.style.display = p.childNodes.length ? '' : 'none';
     this.drawCompass(g);

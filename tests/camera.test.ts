@@ -80,7 +80,8 @@ describe('film', () => {
   })));
   it('noise rises with ISO', () => expect(sensorNoise(6400)).toBeGreaterThan(sensorNoise(100) * 5));
   it('auto white balance leaves some warmth at sunset', () => {
-    expect(autoWhiteBalance(3, 0)).toBeGreaterThan(4500);
+    expect(autoWhiteBalance(3, 0)).toBeGreaterThan(4000);
+    expect(autoWhiteBalance(3, 0)).toBeLessThan(5000);
     expect(autoWhiteBalance(50, 0)).toBe(5400);
     expect(autoWhiteBalance(-5, 0)).toBeGreaterThan(5500);
   });
@@ -127,6 +128,15 @@ describe('camera rig', () => {
     c.state.mode = 'M';
     c.meter(10);
     expect(c.offset).toBeLessThan(-2);
+  });
+  it('keeps night pictures darker than day pictures', () => {
+    const c = new CameraRig(defaultCamera());
+    c.state.tripod = true;
+    c.meter(12);
+    expect(c.meterEv).toBe(12);
+    c.meter(-4);
+    expect(c.meterEv).toBeGreaterThan(-3);
+    expect(Math.abs(c.offset)).toBeLessThan(0.6);
   });
   it('keeps a hand-picked ISO until the mode is cycled', () => {
     const c = new CameraRig(defaultCamera());

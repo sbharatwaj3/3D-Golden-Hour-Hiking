@@ -189,6 +189,16 @@ describe('the editor', () => {
     const f = baseFacts({ shutter: 1, focal: 70, sunElevation: 40 });
     expect(feedback(scorePhoto(scene(), f), f)).toMatch(/shake/);
   });
+  it('does not ask for a low sun at midnight', () => {
+    const f = baseFacts({ sunElevation: -30, phase: 'night', cloud: 1 });
+    expect(feedback(scorePhoto(scene({ land: 40, sky: 60 }), f), f)).not.toMatch(/sun is low|Midday/i);
+  });
+  it('praises fog for being fog, not for warm light', () => {
+    const f = baseFacts({ fog: 1, weather: 'fog', sunElevation: 6 });
+    const text = feedback(scorePhoto(scene(), f), f);
+    expect(text).toMatch(/fog/i);
+    expect(text).not.toMatch(/warm light|last hour/);
+  });
   it('is delighted by lightning', () => {
     const f = baseFacts({ lightning: 1, weather: 'storm' });
     expect(feedback(scorePhoto(scene(), f), f)).toMatch(/lightning|bolt/);

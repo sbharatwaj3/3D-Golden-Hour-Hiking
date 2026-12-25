@@ -27,8 +27,10 @@ function remarks(c: ScoreCard, f: ShotFacts): Remark[] {
     if (m.id === 'rays') good(1.0, 'those shafts of light do half the work for you');
     if (m.id === 'silk') good(0.95, 'the water runs like silk, a fine use of a slow shutter');
   }
+  if (f.fog > 0.5 && f.sunElevation > -8) good(0.92, 'the fog clears away everything that does not matter', 'quiet, grey and just right. Fog suits you');
   if (c.light.golden > 0.6) good(0.9 + 0.2 * c.light.backlight, 'great light', 'that last hour of sun is doing you favours', 'lovely warm light');
   else if (c.light.blue > 0.6) good(0.9, 'the blue hour suits you', 'cool, quiet light. I like it');
+  else if (c.parts.light < 0.42 && f.phase === 'night') bad(0.75, 'the night swallowed it; wait for stars, a moon or a clear cold sky');
   else if (c.parts.light < 0.42) bad(0.75, 'the light is flat; come back when the sun is low', 'midday light is hard on everything. Try the edges of the day');
   if (c.light.backlight > 0.6 && c.light.golden > 0.4) good(0.7, 'shooting into the sun was brave and it paid off');
 

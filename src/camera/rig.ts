@@ -1,4 +1,4 @@
-import { clamp } from '../world/math';
+import { clamp, smoothstep } from '../world/math';
 import { APERTURES, autoExpose, evFromSettings, exposureScale, ISOS, nearestStop, SHUTTERS, stepStop, whiteBalanceGains, type ExposureMode } from './exposure';
 import { advanceRoll, DIGITAL, framesLeft, newRoll, sensorNoise, stockById, type FilmRoll, type Response } from './film';
 import { lensById, vignetteAt, type Lens } from './lenses';
@@ -130,7 +130,9 @@ export class CameraRig {
   }
 
   /** Lets the camera choose the settings the current mode leaves open. */
-  meter(ev: number): void {
+  meter(reading: number): void {
+    // A plain meter turns night into grey day; good ones hold back in the dark.
+    const ev = reading + 1.7 * smoothstep(3.5, -3, reading);
     this.meterEv = ev;
     const s = this.state;
     const film = s.medium === 'film' && s.roll ? stockById(s.roll.stock).iso : null;

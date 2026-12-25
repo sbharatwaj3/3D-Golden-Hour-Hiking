@@ -27,6 +27,8 @@ export const shared = {
   uWetness: { value: 0 },
   /** 1 while drawing the scoring buffer, which stores what each pixel is and how far away. */
   uMask: { value: 0 },
+  /** Fog density per metre, so water can mirror fog that is only added later. */
+  uFogDensity: { value: 0 },
   uCampLight: { value: new THREE.Vector4(0, -999, 0, 0) },
 };
 export type SharedUniforms = typeof shared;

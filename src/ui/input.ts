@@ -41,6 +41,8 @@ export class Input {
   /** Called for key presses while a menu is open. */
   onMenuKey: ((action: Action) => void) | null = null;
   menuOpen = false;
+  /** True once a gamepad has been used, so mouse hints can stay away. */
+  padSeen = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, public keys: KeyMap) {
     addEventListener('keydown', (e) => this.key(e));
@@ -136,7 +138,10 @@ export class Input {
       const map = PAD[i];
       const a = map?.[this.cameraUp ? 1 : 0];
       if (!a) return;
-      if (b.pressed) this.padHeld.add(a);
+      if (b.pressed) {
+        this.padHeld.add(a);
+        this.padSeen = true;
+      }
       if (b.pressed && !this.padBefore[i]) {
         if (this.menuOpen) this.onMenuKey?.(a);
         else this.pressed.add(a);

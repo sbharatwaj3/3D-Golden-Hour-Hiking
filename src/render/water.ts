@@ -106,6 +106,7 @@ void main() {
     prev = t;
     t *= 1.27; t += stepLen * 0.4;
   }
+  refl = mix(refl, (uAmbient + uKeyColor * 0.04) * 0.27, 1.0 - exp(-uFogDensity * 260.0));
   float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
   vec3 col = mix(body, refl, F);
   // Glitter path under a low sun.
@@ -321,7 +322,11 @@ export class WaterRenderer {
       const len = Math.hypot(dx, dz) || 1;
       dx /= len;
       dz /= len;
-      const drop = Math.max(0, at(i - 1, 2) - at(i + 1, 2));
+      // Slope of the river itself, leaving out the sheer drop of a waterfall right before or after.
+      const here = at(i, 2);
+      const above = at(i - 1, 2) - here > 2 ? here : at(i - 1, 2);
+      const below = here - at(i + 1, 2) > 2 ? here : at(i + 1, 2);
+      const drop = Math.max(0, above - below);
       const steep = drop / len;
       const speed = 0.45 + Math.min(1.4, steep * 5);
       const foam = Math.min(1, steep * 2.4);

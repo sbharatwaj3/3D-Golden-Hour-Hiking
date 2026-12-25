@@ -195,6 +195,7 @@ export class Engine {
     this.rain.set(state.weather.rain, state.snowing);
     const p = this.pipeline;
     p.fog.set(state.weather.fog ** 1.5 * 0.0125, 18 + 40 * state.weather.fog, state.weather.haze, state.weather.rain * 0.9);
+    shared.uFogDensity.value = p.fog.x;
     p.rainbow = state.rainbow;
     p.reflectionSteps = this.quality.reflect;
     p.marchSteps = this.quality.march;

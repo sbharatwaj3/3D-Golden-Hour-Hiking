@@ -15,12 +15,12 @@ export interface LightScore {
 export function scoreLight(f: ShotFacts, tones: ToneSummary): LightScore {
   const e = f.sunElevation;
   const clear = smoothstep(0.95, 0.55, f.cloud);
-  const golden = smoothstep(-2.5, 0.5, e) * smoothstep(16, 6, e) * (0.25 + 0.75 * clear);
+  const golden = smoothstep(-2.5, 0.5, e) * smoothstep(16, 6, e) * (0.25 + 0.75 * clear) * (1 - 0.5 * f.fog);
   const blue = smoothstep(-9.5, -7, e) * smoothstep(-1, -3.5, e);
   const backlight = f.sunElevation > -1 ? smoothstep(75, 25, f.sunAngle) * smoothstep(30, 12, e) * clear : 0;
   const rays = clamp01(f.godRays);
   const night = smoothstep(-11, -14, e);
-  const drama = clamp01(Math.max(f.lightning, f.aurora, f.rainbow, f.fog * 0.75 * smoothstep(40, 15, e), night * clear * 0.55, f.weather === 'storm' ? 0.6 : 0));
+  const drama = clamp01(Math.max(f.lightning, f.aurora, f.rainbow, f.fog * 0.85 * smoothstep(40, 15, e), night * clear * 0.55, f.weather === 'storm' ? 0.6 : 0));
   const softDay = e > 12 ? 0.36 + 0.12 * smoothstep(60, 20, e) : 0.3;
   // Real contrast in the picture matters too: good light that never reached the frame earns less.
   const range = smoothstep(0.12, 0.55, tones.p95 - tones.p5);
