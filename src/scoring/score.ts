@@ -9,7 +9,7 @@ import { scoreCraft, scoreExposure, scoreSharpness, type Sharpness } from './tec
 export type PartName = 'composition' | 'light' | 'exposure' | 'sharpness' | 'subject' | 'craft';
 export type Weights = Record<PartName, number>;
 /** Points each part can earn. They add up to 100; moments come on top. */
-export const WEIGHTS: Weights = { composition: 26, light: 22, exposure: 18, sharpness: 16, subject: 12, craft: 6 };
+export const WEIGHTS: Weights = { composition: 26, light: 22, exposure: 15, sharpness: 13, subject: 16, craft: 8 };
 export const MAX_MOMENT = 12;
 
 export interface Moment {
@@ -71,7 +71,7 @@ export function scorePhoto(frame: PhotoFrame, facts: ShotFacts, weights: Weights
     light,
     sharpness,
     tones,
-    subject: { kind: subject.kind, name: subject.name, region: subject.region, species: subject.animal?.species ?? null },
+    subject: { kind: subject.kind, name: subject.name, region: subject.region, species: subject.species },
     skyline: mask.skyline,
   };
 }

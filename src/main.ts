@@ -1,42 +1,15 @@
-import { Engine } from './render/engine';
-import { World } from './world/world';
-import { WorldPool, type WorkerLike } from './workers/pool';
-import { sunPosition, moonPosition, moonPhase } from './sky/sun';
-import { seasonAt } from './sky/season';
-import { WEATHER_PARAMS, type WeatherState, rainbowStrength } from './sky/weather';
-import * as THREE from 'three';
-import { SPECIES } from './game/wildlife/species';
-import { makeAnimal } from './game/wildlife/animal';
+import './ui/style.css';
+import { App } from './app';
+
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-document.body.style.margin = '0';
-const e = new Engine(canvas);
-e.setQuality('medium');
-e.resize(innerWidth, innerHeight);
-const pool = new WorldPool(() => new Worker(new URL('./workers/world.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike, 3);
-const w = window as any;
-w.THREE = THREE;
-w.open_ = async (seed: number) => { const d = await pool.openWorld(seed); w.world = new World(d); e.openWorld(w.world, pool); };
-w.e = e;
-w.shot = async (o: any) => {
-  const day = o.day ?? 180, lat = 50;
-  const sun = sunPosition(lat, day, o.hour);
-  const p = WEATHER_PARAMS[(o.weather ?? 'clear') as WeatherState];
-  e.camera.fov = o.fov ?? 60; e.camera.aspect = innerWidth / innerHeight; e.camera.updateProjectionMatrix();
-  e.camera.position.set(...(o.pos as [number, number, number]));
-  e.camera.lookAt(...(o.at as [number, number, number]));
-  const st = { sun, moon: o.moon ?? moonPosition(lat, day, o.hour, o.d ?? 5), phase: moonPhase(o.d ?? 5), latitude: lat, hours: o.hour + 24 * 3, weather: p, aurora: o.aurora ?? 0, season: seasonAt(day, lat), snowing: o.snowing ?? 0, rainbow: o.rainbow ?? rainbowStrength(0, p.cloud, sun.elevation), wetness: p.rain, freshSnow: 0 };
-  if (o.zoo) { const c = o.zoo; e.animals.update(SPECIES.map((s, i) => { const x = c[0] + (i - 3.5) * 1.7; const a = makeAnimal(i, s, x, c[1], w.world.height(x, c[1]) + (s.body === 'moth' ? 1.2 : 0), i, () => 0.1); a.heading = 1.0; if (s.id === 'reedwing') { a.state = 'fly'; a.y += 0.8; } if (s.id === 'paleduskhorn') { a.speed = 4; a.phase = 1; } if (s.id==='duskhorn') a.headPitch = 0.9; return a; })); }
-  e.prepare(st);
-  for (let i = 0; i < 600 && !e.worldReady; i++) { await new Promise((r) => setTimeout(r, 100)); }
-  e.prepare(st);
-  e.draw({ aperture: 0, focalMm: 35, distance: 10, taps: 0 });
-  const dev = { exposure: 0.104 / (o.L ?? e.sky.luminance), whiteBalance: [1, 1, 1] as [number, number, number], gain: 2.1, latitude: 0.6, contrast: 1.2, saturation: 1.18, mono: 0, shadowTint: [1, 1, 1] as [number, number, number], highlightTint: [1, 1, 1] as [number, number, number], crosstalk: 0, grain: 0, grainSize: 1, noise: 0, halation: 0, vignette: 0.15 };
-  e.present(dev);
-  const m = await e.readMeter();
-  dev.exposure = 0.104 / Math.max(m ?? 1, 1e-5) * (o.ev ?? 1);
-  e.renderer.info.reset();
-  e.draw({ aperture: 0, focalMm: 35, distance: 10, taps: 0 });
-  e.present(dev);
-  return { el: sun.elevation, L: e.sky.luminance, m, calls: e.renderer.info.render.calls, tris: e.renderer.info.render.triangles, inst: e.foliage!.instances };
-};
-w.ready = true;
+const ui = document.getElementById('ui') as HTMLElement;
+
+try {
+  const app = new App(canvas, ui);
+  void app.start();
+  // Lets the smoke test and curious players look inside while developing.
+  if (import.meta.env.DEV) (window as unknown as { app: App }).app = app;
+} catch (e) {
+  console.error(e);
+  ui.innerHTML = '<div class="loading"><p>This game needs WebGL 2.<br>Please try a current version of a desktop browser with hardware acceleration switched on.</p></div>';
+}

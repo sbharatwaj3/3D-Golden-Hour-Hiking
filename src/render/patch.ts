@@ -59,7 +59,7 @@ export function patchLambert(material: THREE.MeshLambertMaterial, o: PatchOption
             : ''
         }
         { vec3 cl = uCampLight.xyz - vWPos; float cd = dot(cl, cl);
-          outgoingLight += diffuseColor.rgb * vec3(1.0, 0.45, 0.14) * uCampLight.w * uPre * (0.35 + 0.65 * max(0.0, dot(normal, normalize((viewMatrix * vec4(cl, 0.0)).xyz)))) / (1.0 + cd); }
+          outgoingLight += diffuseColor.rgb * vec3(1.0, 0.45, 0.14) * uCampLight.w * uPre * (0.35 + 0.65 * max(0.0, dot(normal, normalize((viewMatrix * vec4(cl, 0.0)).xyz)))) / (0.7 + cd); }
         ${o.fragmentLight ?? ''}`,
       )
       .replace(

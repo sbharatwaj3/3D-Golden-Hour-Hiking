@@ -198,13 +198,13 @@ export class PropRenderer {
     base.y += Math.max(low * 0.35, -0.6);
   }
 
-  setFlame(at: THREE.Vector3 | null, time: number, pre: number): void {
+  setFlame(at: THREE.Vector3 | null, time: number): void {
     this.flame.visible = !!at;
     if (!at) return;
     this.flame.position.set(at.x, at.y + 0.5, at.z);
     this.flame.scale.set(1 + 0.15 * Math.sin(time * 11), 0.8 + 0.3 * Math.sin(time * 9.3) * Math.sin(time * 5.1), 1 + 0.15 * Math.cos(time * 13));
     this.flame.rotation.y = time * 3;
-    (this.flame.material as THREE.MeshBasicMaterial).color.setRGB(900 * pre, 330 * pre, 70 * pre, THREE.LinearSRGBColorSpace);
+    (this.flame.material as THREE.MeshBasicMaterial).color.setRGB(9, 3.1, 0.6, THREE.LinearSRGBColorSpace);
     this.flame.updateMatrix();
   }
 

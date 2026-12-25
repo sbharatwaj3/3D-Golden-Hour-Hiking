@@ -72,7 +72,7 @@ export function scoreComposition(mask: MaskSummary, tones: ToneSummary, subject:
   const depth = topDown ? 0.75 : depthScore(mask.depthLayers);
   // Seen from straight above there is no horizon to tilt.
   const level = topDown ? 1 : levelScore(roll);
-  // Lines are a gift, not a duty: they lift the score but their absence only costs a little.
-  const score = clamp01(level * 0.34 + thirds * 0.3 + balance * 0.13 + depth * 0.13 + 0.1 * lines + 0.12 * lines);
+  // Without a leading line even a tidy frame tops out at about four fifths.
+  const score = clamp01(level * 0.32 + thirds * 0.27 + balance * 0.12 + depth * 0.11 + lines * 0.24);
   return { score, thirds, level, lines, balance, depth };
 }
