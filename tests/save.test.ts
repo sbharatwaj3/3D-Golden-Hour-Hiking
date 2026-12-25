@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSave, MIGRATIONS, newSave, SAVE_VERSION, serialise, type SaveGame } from '../src/game/save';
 import { ALL_PHOTOS, filterAlbum, titleFor, type PhotoRecord } from '../src/game/album';
-import { ACTION_LIST, defaultKeys, defaultSettings, mergeSettings, PACES, remap } from '../src/game/settings';
+import { ACTION_LIST, clash, defaultKeys, defaultSettings, mergeSettings, PACES, remap } from '../src/game/settings';
 import { scorePhoto } from '../src/scoring/score';
 import { baseFacts, scene } from './photoHelpers';
 
@@ -112,14 +112,20 @@ describe('settings', () => {
     const s = { ...defaultSettings(), quality: 'high' as const, look: 2, pace: 5 };
     expect(mergeSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
-  it('remapping swaps keys and never leaves an action unbound', () => fc.assert(fc.property(fc.array(fc.tuple(fc.constantFrom(...ACTION_LIST), fc.constantFrom('KeyW', 'KeyE', 'KeyK', 'Space', 'F7', 'KeyM')), { maxLength: 30 }), (steps) => {
+  const conflicts = (k: ReturnType<typeof defaultKeys>): string[] => ACTION_LIST.flatMap((a, i) => ACTION_LIST.slice(i + 1).filter((b) => k[a] === k[b] && clash(a, b)).map((b) => `${a}+${b}`));
+  it('default keys have no conflicts', () => expect(conflicts(defaultKeys())).toEqual([]));
+  it('remapping never creates a conflict or an unbound action', () => fc.assert(fc.property(fc.array(fc.tuple(fc.constantFrom(...ACTION_LIST), fc.constantFrom('KeyW', 'KeyE', 'KeyK', 'KeyQ', 'Space', 'F7', 'KeyM', 'Enter')), { maxLength: 40 }), (steps) => {
     let k = defaultKeys();
     for (const [a, code] of steps) {
       k = remap(k, a, code);
       expect(k[a]).toBe(code);
       for (const x of ACTION_LIST) expect(k[x]).toBeTruthy();
-      expect(k.forward).not.toBe(k.back);
-      expect(k.map).not.toBe(k.menu);
+      expect(conflicts(k)).toEqual([]);
     }
-  })));
+  }), { numRuns: 500 }));
+  it('swaps the two keys when one is taken', () => {
+    const k = remap(defaultKeys(), 'map', 'KeyJ');
+    expect(k.map).toBe('KeyJ');
+    expect(k.journal).toBe('KeyM');
+  });
 });

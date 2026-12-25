@@ -54,13 +54,20 @@ export const defaultKeys = (): KeyMap => Object.fromEntries(ACTION_LIST.map((a) 
 /** Actions only live while the camera is up, so they may share keys with walking actions. */
 export const CAMERA_ACTIONS: ReadonlySet<Action> = new Set<Action>(['apertureOpen', 'apertureClose', 'shutterSlow', 'shutterFast', 'isoDown', 'isoUp', 'darker', 'brighter', 'cooler', 'warmer', 'rollLeft', 'rollRight', 'mode', 'autofocus', 'focusNear', 'focusFar', 'point', 'timer', 'overlays', 'shoot']);
 const WALK_ACTIONS: ReadonlySet<Action> = new Set<Action>(['interact', 'slower', 'faster']);
-const clash = (a: Action, b: Action): boolean => !((CAMERA_ACTIONS.has(a) && WALK_ACTIONS.has(b)) || (CAMERA_ACTIONS.has(b) && WALK_ACTIONS.has(a)));
+/** True when two actions are live at the same time and so may not share a key. */
+export const clash = (a: Action, b: Action): boolean => !((CAMERA_ACTIONS.has(a) && WALK_ACTIONS.has(b)) || (CAMERA_ACTIONS.has(b) && WALK_ACTIONS.has(a)));
 
-/** Assigns a key. An action already using it swaps to the old key, so nothing is ever left unbound. */
+/**
+ * Assigns a key. When another action needs that key at the same time, the two keys trade places for
+ * every action that uses them. A straight trade can never create a new conflict or an unbound action.
+ */
 export function remap(keys: KeyMap, action: Action, code: string): KeyMap {
-  const next = { ...keys };
   const old = keys[action];
-  for (const a of ACTION_LIST) if (a !== action && next[a] === code && clash(a, action)) next[a] = old;
+  if (old === code) return keys;
+  const next = { ...keys };
+  if (ACTION_LIST.some((a) => a !== action && keys[a] === code && clash(a, action))) {
+    for (const a of ACTION_LIST) next[a] = keys[a] === code ? old : keys[a] === old ? code : keys[a];
+  }
   next[action] = code;
   return next;
 }
