@@ -43,9 +43,13 @@ export interface MaskSummary {
   depthLayers: [number, number, number];
 }
 
+const LOG_STEP = (14 * Math.LN2) / 255;
+const LOG_NEAR = Math.log(1 + 8);
+const LOG_MID = Math.log(1 + 80);
+
 export function summariseMask(mask: Uint8Array | Uint8ClampedArray, w: number, h: number): MaskSummary {
   interface Sum { n: number; x: number; y: number; l: number; r: number; t: number; b: number; d: number }
-  const sums = new Map<number, Sum>();
+  const sums = new Array<Sum | undefined>(256);
   const lines: ({ x: number; w: number } | null)[] = [];
   const layers: [number, number, number] = [0, 0, 0];
   let land = 0;
@@ -60,16 +64,13 @@ export function summariseMask(mask: Uint8Array | Uint8ClampedArray, w: number, h
       const o = (y * w + x) * 4;
       const id = mask[o]!;
       if (id === MASK.none) continue;
-      let s = sums.get(id);
-      if (!s) {
-        s = { n: 0, x: 0, y: 0, l: x, r: x, t: y, b: y, d: 0 };
-        sums.set(id, s);
-      }
-      const dist = decodeDistance(mask[o + 2]!, mask[o + 3]!);
+      const s = (sums[id] ??= { n: 0, x: 0, y: 0, l: x, r: x, t: y, b: y, d: 0 });
+      // The buffer stores distance on a log scale, so logs and comparisons need no conversion.
+      const log = (mask[o + 2]! + mask[o + 3]! / 255) * LOG_STEP;
       s.n++;
       s.x += x;
       s.y += y;
-      s.d += Math.log(1 + dist);
+      s.d += log;
       if (x < s.l) s.l = x;
       if (x > s.r) s.r = x;
       if (y > s.b) s.b = y;
@@ -78,7 +79,7 @@ export function summariseMask(mask: Uint8Array | Uint8ClampedArray, w: number, h
       } else {
         open[x] = 0;
         land++;
-        layers[dist < 8 ? 0 : dist < 80 ? 1 : 2]++;
+        layers[log < LOG_NEAR ? 0 : log < LOG_MID ? 1 : 2]++;
       }
       if (mask[o + 1]! > 100 || id === MASK.water) {
         ln++;
@@ -93,9 +94,9 @@ export function summariseMask(mask: Uint8Array | Uint8ClampedArray, w: number, h
   }
   const regions = new Map<number, Region>();
   const total = w * h;
-  for (const [id, s] of sums) {
-    regions.set(id, { area: s.n / total, cx: (s.x / s.n + 0.5) / w, cy: (s.y / s.n + 0.5) / h, left: s.l / w, right: (s.r + 1) / w, top: s.t / h, bottom: (s.b + 1) / h, distance: Math.exp(s.d / s.n) - 1 });
-  }
+  sums.forEach((s, id) => {
+    if (s) regions.set(id, { area: s.n / total, cx: (s.x / s.n + 0.5) / w, cy: (s.y / s.n + 0.5) / h, left: s.l / w, right: (s.r + 1) / w, top: s.t / h, bottom: (s.b + 1) / h, distance: Math.exp(s.d / s.n) - 1 });
+  });
   let sky = 0;
   let cols = 0;
   for (let x = 0; x < w; x++) {

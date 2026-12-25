@@ -64,11 +64,26 @@ export class Precipitation {
   }
 }
 
+const BOLT_VERT = 'varying float vZ; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv; }';
+const BOLT_FRAG = /* glsl */ `
+precision highp float; varying float vZ; uniform float uGlow, uNear, uFar; uniform sampler2D tDepth; uniform vec2 uResolution;
+void main() {
+  // This layer has no depth buffer of its own, so hills and trees are checked by hand.
+  float d = texture2D(tDepth, gl_FragCoord.xy / uResolution).x * 2.0 - 1.0;
+  if (vZ > 2.0 * uNear * uFar / (uFar + uNear - d * (uFar - uNear))) discard;
+  gl_FragColor = vec4(vec3(60.0, 66.0, 90.0) * uGlow, 1.0);
+}`;
+
 /** A jagged bolt with branches, rebuilt for every strike. */
 export class LightningBolt {
-  readonly mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthWrite: false }));
+  readonly mesh: THREE.Mesh;
+  private readonly glow = { value: 0 };
 
-  constructor() {
+  constructor(screen: ScreenInputs) {
+    this.mesh = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.ShaderMaterial({ vertexShader: BOLT_VERT, fragmentShader: BOLT_FRAG, uniforms: { ...screen, uGlow: this.glow }, side: THREE.DoubleSide, depthTest: false, depthWrite: false }),
+    );
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
   }
@@ -102,6 +117,6 @@ export class LightningBolt {
 
   setBrightness(v: number): void {
     this.mesh.visible = v > 0.02;
-    (this.mesh.material as THREE.MeshBasicMaterial).color.setRGB(60 * v, 66 * v, 90 * v, THREE.LinearSRGBColorSpace);
+    this.glow.value = v;
   }
 }

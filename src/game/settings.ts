@@ -79,11 +79,13 @@ export interface Settings {
   /** Photo long edge in pixels. */
   photoSize: 1800 | 2400 | 3600;
   headBob: boolean;
+  /** Lower the drawing resolution when frames come late. */
+  smooth: boolean;
   keys: KeyMap;
 }
 
 export const PACES = [0, 0.25, 0.5, 1, 2, 5, 15] as const;
-export const defaultSettings = (): Settings => ({ quality: 'medium', look: 1, invertY: false, fov: 65, pace: 0.5, volume: 0.8, ambience: 0.8, effects: 0.8, photoSize: 2400, headBob: true, keys: defaultKeys() });
+export const defaultSettings = (): Settings => ({ quality: 'medium', look: 1, invertY: false, fov: 65, pace: 0.5, volume: 0.8, ambience: 0.8, effects: 0.8, photoSize: 2400, headBob: true, smooth: true, keys: defaultKeys() });
 
 /** Reads stored settings, keeping defaults for anything missing or out of range. */
 export function mergeSettings(raw: unknown): Settings {
@@ -104,6 +106,7 @@ export function mergeSettings(raw: unknown): Settings {
     effects: n(r.effects, d.effects, 0, 1),
     photoSize: r.photoSize === 1800 || r.photoSize === 3600 ? r.photoSize : 2400,
     headBob: r.headBob !== false,
+    smooth: r.smooth !== false,
     keys,
   };
 }

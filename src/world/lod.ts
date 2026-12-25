@@ -31,3 +31,15 @@ export function selectChunks(cx: number, cz: number, detail = 1.35): ChunkNode[]
   visit(-ROOT_SIZE / 2, -ROOT_SIZE / 2, ROOT_SIZE);
   return out;
 }
+
+const overlaps = (a: ChunkNode, b: ChunkNode): boolean => a.x < b.x + b.size && b.x < a.x + a.size && a.z < b.z + b.size && b.z < a.z + a.size;
+
+/**
+ * Decides what to draw while new chunks are still loading. An old chunk stays until everything that
+ * replaces it is ready, so there is never a hole and never two surfaces in one place.
+ */
+export function planSwap(shown: readonly ChunkNode[], wanted: readonly ChunkNode[], ready: (key: string) => boolean): ChunkNode[] {
+  const want = new Set(wanted.map((n) => n.key));
+  const keep = shown.filter((old) => !want.has(old.key) && wanted.some((n) => !ready(n.key) && overlaps(n, old)));
+  return [...keep, ...wanted.filter((n) => ready(n.key) && !keep.some((k) => overlaps(k, n)))];
+}

@@ -183,6 +183,7 @@ export class Game {
 
   /** Streams the surroundings behind a loading screen. */
   private async settle(): Promise<void> {
+    this.settling = true;
     this.aimCamera();
     const until = performance.now() + 25_000;
     for (;;) {
@@ -192,7 +193,10 @@ export class Game {
       await new Promise((r) => setTimeout(r, 40));
     }
     this.eyeLuminance = this.meterLuminance = this.engine.sky.luminance;
+    this.settling = false;
   }
+  /** True behind a loading screen, when nothing needs drawing. */
+  settling = false;
 
   // ---- time, light and weather ----
 
@@ -281,7 +285,7 @@ export class Game {
     const e = this.engine;
     const camp = this.fire();
     shared.uCampLight.value.set(camp?.x ?? 0, (camp?.y ?? -999) + 0.7, camp?.z ?? 0, camp ? Math.min(40, 0.004 + 150 * e.sky.luminance) * (1 + 0.16 * Math.sin(shared.uTime.value * 9) * Math.sin(shared.uTime.value * 5.3)) : 0);
-    e.props?.setFlame(camp, shared.uTime.value);
+    e.props?.setFlame(camp);
     e.animals.update(this.herd.animals);
     e.prepare(this.frameState(save.hours));
     e.renderer.info.reset();
@@ -296,7 +300,7 @@ export class Game {
   private eye(): Develop {
     const l = Math.max(this.eyeLuminance, 0.00025);
     const night = l < 3 ? (l / 3) ** 0.09 : 1;
-    return { ...DIGITAL, exposure: (METERED_LEVEL * 1.08 * night) / l, whiteBalance: [1, 1, 1], noise: 0, vignette: 0.12, latitude: 1.1, saturation: DIGITAL.saturation * (l < 1 ? lerp(0.72, 1, clamp01(Math.log10(l * 1000) / 3)) : 1) };
+    return { ...DIGITAL, exposure: (METERED_LEVEL * 0.94 * night * (1 - 0.26 * smoothstep(0.7, 1, this.now.weather.cloud))) / l, whiteBalance: [1, 1, 1], noise: 0, vignette: 0.12, latitude: 1.1, saturation: DIGITAL.saturation * (l < 1 ? lerp(0.72, 1, clamp01(Math.log10(l * 1000) / 3)) : 1) };
   }
 
   private focusSettings(taps: number): FocusSettings {

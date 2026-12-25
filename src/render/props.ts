@@ -4,12 +4,28 @@ import type { Bridge, Poi } from '../world/types';
 import type { World } from '../world/world';
 import { makeRng, hashInts, type Rng } from '../world/rng';
 import { patchLambert } from './patch';
+import { shared } from './uniforms';
 
 type C = readonly [number, number, number];
 const WOOD: C = [0.27, 0.18, 0.11];
 const PALE: C = [0.42, 0.33, 0.22];
 const STONE: C = [0.36, 0.35, 0.33];
 const CANVAS: C = [0.55, 0.36, 0.13];
+
+const FLAME_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy; gl_Position = projectionMatrix * c; }`;
+const FLAME_FRAG = /* glsl */ `
+precision highp float; varying vec2 vUv; uniform float uTime, uMask; uniform sampler2D uNoiseTex;
+void main() {
+  if (uMask > 0.5) discard;
+  vec2 p = vec2(vUv.x * 2.0 - 1.0, vUv.y);
+  float n = texture2D(uNoiseTex, vec2(p.x * 0.16, p.y * 0.2 - uTime * 0.42)).r * 0.65 + texture2D(uNoiseTex, vec2(p.x * 0.4 + 0.3, p.y * 0.42 - uTime * 0.8)).g * 0.35;
+  p.x += (n - 0.5) * 1.5 * p.y;
+  float body = 1.0 - smoothstep(0.0, 1.0, abs(p.x) / max(0.02, 0.62 * pow(1.0 - p.y, 0.75) * smoothstep(-0.08, 0.16, p.y)));
+  float heat = body * smoothstep(0.18, 0.75, n + 0.45 - p.y * 0.55);
+  gl_FragColor = vec4(mix(vec3(2.6, 0.5, 0.06), vec3(7.0, 3.6, 1.0), heat) * heat, heat);
+}`;
 
 /** Collects coloured pieces and merges them into one mesh. */
 class Kit {
@@ -185,7 +201,8 @@ export class PropRenderer {
       o.castShadow = true;
       o.receiveShadow = true;
     }
-    this.flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 7, 4, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.flame = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.25), new THREE.ShaderMaterial({ vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.flame.frustumCulled = false;
     this.flame.visible = false;
     this.group.add(this.flame);
   }
@@ -198,13 +215,10 @@ export class PropRenderer {
     base.y += Math.max(low * 0.35, -0.6);
   }
 
-  setFlame(at: THREE.Vector3 | null, time: number): void {
+  setFlame(at: THREE.Vector3 | null): void {
     this.flame.visible = !!at;
     if (!at) return;
-    this.flame.position.set(at.x, at.y + 0.5, at.z);
-    this.flame.scale.set(1 + 0.15 * Math.sin(time * 11), 0.8 + 0.3 * Math.sin(time * 9.3) * Math.sin(time * 5.1), 1 + 0.15 * Math.cos(time * 13));
-    this.flame.rotation.y = time * 3;
-    (this.flame.material as THREE.MeshBasicMaterial).color.setRGB(9, 3.1, 0.6, THREE.LinearSRGBColorSpace);
+    this.flame.position.set(at.x, at.y + 0.6, at.z);
     this.flame.updateMatrix();
   }
 

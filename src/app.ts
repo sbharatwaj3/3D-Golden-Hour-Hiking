@@ -12,6 +12,7 @@ import { drawLightDiagram } from './ui/lightDiagram';
 import { Screens, stars, type ScreenName } from './ui/screens';
 import { TitleScreen } from './ui/title';
 import { Tutorial } from './ui/tutorial';
+import { FramePacer } from './render/pacer';
 import { WorldPool, type WorkerLike } from './workers/pool';
 import { formatShutter } from './camera/exposure';
 import { keyName } from './ui/dom';
@@ -37,6 +38,7 @@ export class App {
   private readonly loading = h('div', { class: 'loading' }, h('span'), h('i'));
   private readonly print = h('div');
   private readonly revisit = h('div');
+  private readonly pacer = new FramePacer();
   private last = 0;
   private still = 0;
   private printTimer = 0;
@@ -84,8 +86,10 @@ export class App {
   private quality: Settings['quality'] | null = null;
   private applySettings(store = true): void {
     this.input.keys = this.settings.keys;
-    if (this.quality !== this.settings.quality) {
+    if (this.quality !== this.settings.quality || (!this.settings.smooth && this.pacer.scale < 1)) {
       this.quality = this.settings.quality;
+      this.pacer.reset();
+      this.engine.setPace(1);
       this.engine.setQuality(this.quality);
     }
     if (this.game) this.game.settings = this.settings;
@@ -188,11 +192,13 @@ export class App {
 
   private readonly frame = (t: number): void => {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (t - this.last) / 1000 || 0);
+    const real = (t - this.last) / 1000 || 0;
+    const dt = Math.min(0.1, real);
     this.last = t;
     const g = this.game;
     if (!g || this.opening) return;
-    if (g.busy) return;
+    if (g.busy || g.settling) return;
+    if (this.settings.smooth && !g.paused && this.pacer.update(real)) this.engine.setPace(this.pacer.scale);
     this.input.poll(dt);
     if (!g.paused && !g.replay) this.gameKeys(g);
     if (g.replay && (this.input.take('menu') || this.input.take('camera'))) void this.endRevisit();

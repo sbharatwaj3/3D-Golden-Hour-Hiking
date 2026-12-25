@@ -307,7 +307,7 @@ export class Screens {
     };
     const pct = (v: number): string => `${Math.round(v * 100)} %`;
     const choice = (label: string, value: string, options: [string, string][], on: (v: string) => void, note?: string): HTMLElement => h('label', { class: 'field' }, label, h('select', { onchange: (e: Event) => { on((e.target as HTMLSelectElement).value); changed(); } }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t))), note ? h('small', null, note) : null);
-    const check = (label: string, k: 'invertY' | 'headBob'): HTMLElement => h('label', { class: 'field check' }, h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; changed(); } }), label);
+    const check = (label: string, k: 'invertY' | 'headBob' | 'smooth'): HTMLElement => h('label', { class: 'field check' }, h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; changed(); } }), label);
     const keys = h('div', { class: 'keys' });
     const drawKeys = (): void => {
       clear(keys);
@@ -328,6 +328,7 @@ export class Screens {
     return h('div', null, h('div', { class: 'two' },
       h('div', null,
         choice('Picture quality', s.quality, [['low', 'Low, for older laptops'], ['medium', 'Medium'], ['high', 'High']], (v) => (s.quality = v as Settings['quality'])),
+        check('Draw a little softer when the computer struggles', 'smooth'),
         choice('Photo size', String(s.photoSize), [['1800', '1800 x 1200'], ['2400', '2400 x 1600'], ['3600', '3600 x 2400']], (v) => (s.photoSize = Number(v) as Settings['photoSize']), 'Bigger photos take longer to develop.'),
         slider('Field of view', 'fov', 50, 90, 1, (v) => `${v}°`), slider('Mouse speed', 'look', 0.1, 4, 0.05, (v) => v.toFixed(2)), check('Look up by moving the mouse down', 'invertY'), check('Head bob while walking', 'headBob')),
       h('div', null, slider('Volume', 'volume', 0, 1, 0.01, pct), slider('Wind, water and birds', 'ambience', 0, 1, 0.01, pct), slider('Camera and footsteps', 'effects', 0, 1, 0.01, pct))),

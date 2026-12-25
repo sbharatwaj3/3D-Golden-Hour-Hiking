@@ -25,7 +25,7 @@ export function seasonAt(day: number, latitude: number): Season {
   const autumn = smoothstep(238, 275, d) * smoothstep(352, 325, d);
   const bare = Math.max(smoothstep(300, 335, d), smoothstep(100, 70, d));
   const bloom = smoothstep(85, 125, d) * smoothstep(235, 175, d);
-  const snowLine = clamp(350 + warmth * 230 * Math.max(0.35, strength), 40, 900);
+  const snowLine = clamp(320 + warmth * 295 * Math.max(0.35, strength), 25, 900);
   return { name, autumn, bare, bloom, snowLine, warmth: warmth * 10 * strength };
 }
 

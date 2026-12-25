@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { chunkIndices, type ChunkMesh } from '../world/chunk';
-import { selectChunks, type ChunkNode } from '../world/lod';
+import { planSwap, selectChunks, type ChunkNode } from '../world/lod';
 import type { WorldPool } from '../workers/pool';
 import { patchLambert } from './patch';
 
@@ -54,14 +54,14 @@ function terrainMaterial(): THREE.MeshLambertMaterial {
   });
 }
 
-/** Streams terrain chunks around the camera and swaps detail levels only when all new pieces are ready. */
+/** Streams terrain chunks around the camera and swaps detail levels patch by patch as they arrive. */
 export class TerrainRenderer {
   readonly group = new THREE.Group();
   private readonly material = terrainMaterial();
   private readonly index = new THREE.BufferAttribute(chunkIndices(), 1);
   private readonly cache = new Map<string, THREE.Mesh>();
   private readonly waiting = new Set<string>();
-  private active: string[] = [];
+  private active: ChunkNode[] = [];
   private wanted: ChunkNode[] = [];
   private lastX = Infinity;
   private lastZ = Infinity;
@@ -87,7 +87,7 @@ export class TerrainRenderer {
         if (this.cache.has(n.key) || this.waiting.has(n.key)) continue;
         this.waiting.add(n.key);
         const d = Math.hypot(n.x + n.size / 2 - x, n.z + n.size / 2 - z);
-        void this.pool.chunk(n.x, n.z, n.size, d, `t${n.key}`).then((m) => {
+        void this.pool.chunk(n.x, n.z, n.size, d < 400 ? d - 500 : d, `t${n.key}`).then((m) => {
           this.waiting.delete(n.key);
           if (m) this.cache.set(n.key, this.makeMesh(n, m));
           else this.lastX = Infinity;
@@ -99,20 +99,20 @@ export class TerrainRenderer {
   }
 
   private swap(): void {
-    if (!this.ready) return;
-    const next = this.wanted.map((n) => n.key);
-    const set = new Set(next);
-    for (const k of this.active) if (!set.has(k)) this.group.remove(this.cache.get(k)!);
-    for (const k of next) {
-      const mesh = this.cache.get(k)!;
+    const next = planSwap(this.active, this.wanted, (k) => this.cache.has(k));
+    const set = new Set(next.map((n) => n.key));
+    for (const n of this.active) if (!set.has(n.key)) this.group.remove(this.cache.get(n.key)!);
+    for (const n of next) {
+      const mesh = this.cache.get(n.key)!;
       if (!mesh.parent) this.group.add(mesh);
-      this.cache.delete(k);
-      this.cache.set(k, mesh);
+      // Most recently used goes last, so the oldest unused chunks are dropped first.
+      this.cache.delete(n.key);
+      this.cache.set(n.key, mesh);
     }
     this.active = next;
     for (const [k, mesh] of this.cache) {
       if (this.cache.size <= CACHE) break;
-      if (set.has(k)) continue;
+      if (set.has(k) || this.wanted.some((n) => n.key === k)) continue;
       mesh.geometry.dispose();
       this.cache.delete(k);
     }

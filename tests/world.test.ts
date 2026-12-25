@@ -5,7 +5,7 @@ import { TerrainField, terrace } from '../src/world/terrain';
 import { generateWorld } from '../src/world/worldgen';
 import { buildChunk, chunkIndices, CHUNK_VERTS } from '../src/world/chunk';
 import { plantBig, plantSmall, PLANT_STRIDE, PLANTS } from '../src/world/foliage';
-import { CHUNK_QUADS, LEAF_SIZE, ROOT_SIZE, selectChunks } from '../src/world/lod';
+import { CHUNK_QUADS, LEAF_SIZE, planSwap, ROOT_SIZE, selectChunks } from '../src/world/lod';
 import { EDGE_MARGIN, HALF, RIVER_STRIDE } from '../src/world/types';
 import { worldFor } from './helpers';
 
@@ -157,6 +157,20 @@ describe('level of detail', () => {
       const under = selectChunks(x, z).find((n) => x >= n.x && x < n.x + n.size && z >= n.z && z < n.z + n.size)!;
       expect(under.size).toBe(LEAF_SIZE);
     }));
+  });
+  it('never leaves a hole or an overlap while chunks are loading', () => {
+    fc.assert(fc.property(pos, pos, pos, pos, fc.func(fc.boolean()), (x0, z0, x1, z1, loaded) => {
+      const before = selectChunks(x0, z0);
+      const after = selectChunks(x1, z1);
+      const had = new Set(before.map((n) => n.key));
+      const plan = planSwap(before, after, (k) => had.has(k) || loaded(k));
+      expect(plan.reduce((s, n) => s + n.size * n.size, 0)).toBe(ROOT_SIZE * ROOT_SIZE);
+      for (const n of plan) expect(had.has(n.key) || loaded(n.key)).toBe(true);
+    }));
+  });
+  it('shows the wanted chunks once all are ready', () => {
+    const after = selectChunks(300, 300);
+    expect(new Set(planSwap(selectChunks(0, 0), after, () => true))).toEqual(new Set(after));
   });
   it('stays inside the chunk budget', () => {
     fc.assert(fc.property(pos, pos, (x, z) => void expect(selectChunks(x, z).length).toBeLessThan(170)));

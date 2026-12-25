@@ -4,7 +4,7 @@ export type RGB = [number, number, number];
 
 const RAYLEIGH: RGB = [5.8e-6, 13.6e-6, 33.1e-6];
 const MIE = 5e-6;
-const OZONE: RGB = [0.65e-6 * 1.6, 1.88e-6 * 1.6, 0.085e-6 * 1.6];
+const OZONE: RGB = [0.65e-6, 1.88e-6, 0.085e-6];
 const HR = 8000;
 const HM = 1200;
 const EARTH = 6371000;
@@ -189,7 +189,7 @@ export function computeSky(sunElevation: number, haze: number, out?: SkyTables):
   // Single scattering misses it, so a share of the energy is spread evenly, bluer as the sun sinks.
   const dusk = smoothstep(4, -5, sunElevation);
   const share = lerp(0.22, 0.66, dusk);
-  const even: RGB = [lerp(0.8, 0.46, dusk), lerp(0.98, 0.84, dusk), lerp(1.6, 2.15, dusk)];
+  const even: RGB = [lerp(0.74, 0.4, dusk), lerp(1.0, 0.86, dusk), lerp(1.6, 2.15, dusk)];
   const evenLum = luminance(even);
   const dome = (domeIlluminance(sunElevation) / Math.PI) * share;
   for (let y = 0; y < LUT_H; y++) {

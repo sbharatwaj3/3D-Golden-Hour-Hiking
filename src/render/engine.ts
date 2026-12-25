@@ -77,7 +77,7 @@ export class Engine {
   readonly land = new THREE.Scene();
   private readonly waterScene = new THREE.Scene();
   private readonly overlay = new THREE.Scene();
-  readonly bolt = new LightningBolt();
+  readonly bolt: LightningBolt;
   readonly animals = new AnimalRenderer();
   private readonly rain: Precipitation;
   terrain: TerrainRenderer | null = null;
@@ -106,6 +106,7 @@ export class Engine {
     // The pipeline layers several scenes into one buffer, so it clears by hand.
     this.renderer.autoClear = false;
     this.pipeline = new Pipeline(this.renderer);
+    this.bolt = new LightningBolt(this.pipeline.inputs);
     this.rain = new Precipitation(this.pipeline.inputs);
     shared.uNoiseTex.value = makeNoiseTexture();
     this.land.add(this.animals.group, this.sky.dome, this.sky.key, this.sky.key.target, this.sky.fill);
@@ -138,7 +139,18 @@ export class Engine {
     this.width = width;
     this.height = height;
     this.renderer.setSize(width, height, false);
-    this.pipeline.setSize(width * this.quality.scale, height * this.quality.scale, this.quality.samples);
+    this.fitPipeline();
+  }
+
+  /** Share of full resolution to draw at, set by the frame pacer. */
+  private pace = 1;
+  setPace(scale: number): void {
+    this.pace = scale;
+    this.fitPipeline();
+  }
+  private fitPipeline(): void {
+    const k = this.quality.scale * this.pace;
+    this.pipeline.setSize(this.width * k, this.height * k, this.quality.samples);
   }
 
   openWorld(world: World, pool: WorldPool): void {
@@ -182,7 +194,7 @@ export class Engine {
     shared.uFreshSnow.value = state.freshSnow;
     this.rain.set(state.weather.rain, state.snowing);
     const p = this.pipeline;
-    p.fog.set(state.weather.fog ** 1.5 * 0.0085, 16 + 26 * state.weather.fog, state.weather.haze, state.weather.rain * 0.9);
+    p.fog.set(state.weather.fog ** 1.5 * 0.0125, 18 + 40 * state.weather.fog, state.weather.haze, state.weather.rain * 0.9);
     p.rainbow = state.rainbow;
     p.reflectionSteps = this.quality.reflect;
     p.marchSteps = this.quality.march;
