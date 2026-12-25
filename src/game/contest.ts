@@ -38,7 +38,7 @@ const THEMES: readonly Theme[] = [
   ...BIOMES.map((b): Theme => ({ id: `in-${b.id}`, name: `Postcards: ${b.name.toLowerCase()}`, fits: (s) => s.facts.biome === b.id })),
 ];
 
-const RIVALS = ['Ansel Birdwhistle', 'Marguerite Oake', 'The Hollis Twins', 'Juno Thackeray', 'Dov Sandlin', 'Petra Nightingale-Wu', 'Cormac Vane', 'Ilse Brandywine'] as const;
+const RIVALS = ['Alder Birdwhistle', 'Marguerite Oake', 'The Hollis Twins', 'Juno Thackeray', 'Dov Sandlin', 'Petra Nightingale-Wu', 'Cormac Vane', 'Ilse Brandywine'] as const;
 
 export interface Contest {
   week: number;
