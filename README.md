@@ -8,6 +8,12 @@ Everything is made by code: land, animals, sky, sounds and film looks. There are
 
 ## Run it
 
+**On Windows:** install [Node.js](https://nodejs.org), download this project, and double-click `Play.bat`. The first start takes a minute or two. After changing code or updating, delete the `dist` folder so the game is built again.
+
+**Put it online:** in the GitHub repository open Settings, Pages, and set Source to "GitHub Actions". Then open Actions, "Put the game online", "Run workflow". After that, every push to `main` updates the site. On GitHub's free plan the repository must be public.
+
+**With commands:**
+
 You need [Node.js](https://nodejs.org) 22.12 or newer and a desktop browser with WebGL 2.
 
 ```

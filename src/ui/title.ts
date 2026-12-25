@@ -28,6 +28,7 @@ export class TitleScreen {
     this.inner.append(
       h('h1', null, 'Golden Hour Trails'),
       h('div', null,
+        matchMedia('(any-pointer: fine)').matches ? null : h('p', { class: 'needs' }, 'This game needs a computer with a mouse and keyboard, or a gamepad.'),
         h('div', { class: 'slots' }, saves.map((s, i) => s
           ? h('button', { class: 'slot', onclick: () => this.start(i, s) }, h('b', null, s.name), h('span', null, `Day ${dayIndex(s.hours) + 1}, ${s.album.length} photos`), h('small', null, `Seed ${s.seedText}`))
           : h('button', { class: 'slot', onclick: () => this.create(i) }, h('b', null, 'New hike'), h('small', null, 'Empty notebook')))),

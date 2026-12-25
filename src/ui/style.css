@@ -168,6 +168,7 @@ button.pin:hover { text-decoration: underline; }
 .title .slot:hover { background: #26302a; }
 .title .slot b { font: 400 22px/1.2 var(--display); }
 .title .slot small { opacity: .8; }
+.title .needs { background: #171c19e8; border-radius: 8px; padding: 10px 14px; width: fit-content; }
 .title .foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .title .foot .btn.line { color: var(--paper); background: #171c19c0; }
 .loading { position: absolute; inset: 0; background: #171c19; display: grid; place-content: center; text-align: center; font: 400 28px/1.3 var(--display); pointer-events: auto; }
