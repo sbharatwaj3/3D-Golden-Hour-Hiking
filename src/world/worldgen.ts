@@ -50,7 +50,7 @@ interface Candidate {
   flat: number;
 }
 
-function choosePois(seed: number, nav: NavGrid, biomes: Uint8Array, falls: Waterfall[], lakes: Lake[]): Poi[] {
+function choosePois(seed: number, nav: NavGrid, biomes: Uint8Array, falls: Waterfall[], lakes: Lake[], lakeGrid: Int16Array, rivers: RiverIndex): Poi[] {
   const rng = makeRng(hashInts(seed, 501));
   const { label, largest } = walkableRegions(nav);
   const limit = HALF - EDGE_MARGIN - 60;
@@ -59,6 +59,12 @@ function choosePois(seed: number, nav: NavGrid, biomes: Uint8Array, falls: Water
     if (label[c] !== largest || nav.extra[c]) continue;
     const [x, z] = navPoint(c);
     if (Math.abs(x) > limit || Math.abs(z) > limit) continue;
+    // Keep camps and signposts out of puddles: no water within two fine grid steps.
+    const gi = (c % nav.n) * 2;
+    const gj = Math.floor(c / nav.n) * 2;
+    let damp = rivers.query(x, z) && rivers.hit.dist < rivers.hit.width / 2 + 11;
+    for (let dj = -2; dj <= 2 && !damp; dj++) for (let di = -2; di <= 2; di++) if (lakeGrid[(gj + dj) * GRID_N + gi + di]) damp = true;
+    if (damp) continue;
     const flat = Math.max(edgeSlope(nav, c, c + 1), edgeSlope(nav, c, c - 1), edgeSlope(nav, c, c + nav.n), edgeSlope(nav, c, c - nav.n));
     all.push({ cell: c, x, z, y: nav.height[c]!, biome: biomes[c]!, flat });
   }
@@ -121,7 +127,7 @@ function choosePois(seed: number, nav: NavGrid, biomes: Uint8Array, falls: Water
 
   // Vistas: high points that look down on what surrounds them.
   const scored = all
-    .filter((_, i) => i % 3 === 0)
+    .filter((c, i) => i % 2 === 0 && c.flat < 0.32)
     .map((c) => {
       let low = 0;
       for (let k = 0; k < 8; k++) {
@@ -186,7 +192,7 @@ export function generateWorld(seed: number, progress?: (stage: string, f: number
     }
   }
   const nav = buildNavGrid(heights, lakeGrid, index);
-  const pois = choosePois(seed, nav, biomes, falls, lakes);
+  const pois = choosePois(seed, nav, biomes, falls, lakes, lakeGrid, index);
   progress?.('Walking the trails', 0.75);
   const worn = new Uint8Array(NAV_N * NAV_N);
   const trails: Trail[] = [];

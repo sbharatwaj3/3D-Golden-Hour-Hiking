@@ -95,7 +95,9 @@ export class TerrainField {
       const mount = smoothstep(0.12, 0.9, u);
       h = cliff + 62 * smoothstep(-0.56, 0.3, u) + hills * (15 + 30 * mount);
       if (mount > 0) {
-        const ridge = b.ridged(x / 980 + 3, z / 980, 5);
+        // Rounding off the highest crests turns needle peaks into broad summits.
+        const crest = b.ridged(x / 980 + 3, z / 980, 6, 0.54);
+        const ridge = crest * (1.32 - 0.5 * crest);
         h += mount * (110 + 560 * ridge * (0.55 + 0.45 * mount));
       }
       if (canyon > 0) {
@@ -125,7 +127,7 @@ export class TerrainField {
     }
 
     // Small bumps, rougher in the mountains and calmer in the wetland and on the seabed.
-    const rough = (0.7 + 2.2 * smoothstep(0.3, 0.9, u)) * (1 - 0.8 * wet) * (0.35 + 0.65 * shore);
+    const rough = (0.7 + 3.4 * smoothstep(0.3, 0.9, u)) * (1 - 0.8 * wet) * (0.35 + 0.65 * shore);
     h += rough * (1.5 * b.fbm(x / 58, z / 58, 2) + 0.35 * a.noise(x / 13, z / 13));
     return h;
   }
